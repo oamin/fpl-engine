@@ -1,15 +1,12 @@
 {
-  "updated": "2026-11-15",
-  "branch": "cursor/flashcard-cement-c985",
-  "batch": "flashcard_cement_lock",
-  "status": "complete",
-  "result": "cemented",
-  "summary": "Flashcard typed-tensor track cemented for main: schema, slice/horizon arms (no mix), all screens documented. Baudot/old flashcard PRs to close; stack superseded. Next research: flashcard model training — not Numagent comparison yet.",
-  "cement": "reports/FLASHCARD_CEMENT.md",
-  "arms": {
-    "slice": "likelihood spine; actual minutes",
-    "horizon": "full-card FOV; true minutes on card"
-  },
-  "next": "After cement lands on main: research branch for flashcard model training",
+  "updated": "2026-12-03",
+  "branch": "cursor/share-price-mids-plot-c985",
+  "batch": "share_price_mids_plot",
+  "status": "partial",
+  "result": "builder_and_plot",
+  "summary": "Share-price builder locked (r=pts/m; blanks -90*mu). Plotted 8 MIDs for 2025-26; all drift negative (minutes-weighted contrib vs unweighted mu). LOSO screen not yet run.",
+  "plot": "data/plots/share_price_mids_2025_26.png",
+  "module": "src/models/share_price.py",
+  "next": "Decide whether to reweight mu by minutes before pre-registering share_price_momentum LOSO",
   "product_on_main": "numagent_2_0"
 }
