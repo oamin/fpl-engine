@@ -2,8 +2,10 @@
 
 Locked definition (share-price residual track):
   - rate ``r = total_points / minutes`` when minutes > 0, else ``r = 0``
-  - ``mu_pos`` = mean of ``r`` among same position, same GW, minutes > 0
+  - ``mu_pos`` = (sum of position points that GW) / (sum of position minutes that GW)
+    i.e. the minutes-weighted / pooled rate — not the unweighted mean of player rates
   - contrib = ``(r - mu_pos) * minutes`` when minutes > 0
+    (= ``total_points - mu_pos * minutes``); active contribs sum to 0 within GW×position
   - blank (minutes == 0): contrib = ``-90 * mu_pos`` (notional full match at rate 0)
   - price = season cumulative sum of contrib (resets each season)
 
@@ -68,15 +70,23 @@ def compute_share_price(df: pd.DataFrame) -> pd.DataFrame:
     rate[played] = np.maximum(points[played] / minutes[played], 0.0)
     out["rate"] = rate
 
-    active = out.loc[played, ["gw", "position", "rate"]]
-    mu = active.groupby(["gw", "position"], sort=False)["rate"].mean()
-    out["mu_pos"] = out.set_index(["gw", "position"]).index.map(mu)
-    out["mu_pos"] = out["mu_pos"].astype(float)
+    # Pooled rate: Σ points / Σ minutes over the position×GW (zeros do not change the ratio).
+    pooled = (
+        out.groupby(["gw", "position"], sort=False)
+        .agg(pts=("total_points", "sum"), mins=("minutes", "sum"))
+        .reset_index()
+    )
+    pooled["mu_pos"] = np.where(pooled["mins"] > 0, pooled["pts"] / pooled["mins"], np.nan)
+    out = out.merge(pooled[["gw", "position", "mu_pos"]], on=["gw", "position"], how="left")
 
+    minutes = out["minutes"].to_numpy(dtype=float)
+    rate = out["rate"].to_numpy(dtype=float)
+    mu = out["mu_pos"].to_numpy(dtype=float)
+    played = minutes > 0
     contrib = np.zeros(len(out), dtype=float)
-    contrib[played] = (rate[played] - out.loc[played, "mu_pos"].to_numpy()) * minutes[played]
-    blank = ~played & out["mu_pos"].notna()
-    contrib[blank.to_numpy()] = -BLANK_NOTIONAL_MINUTES * out.loc[blank, "mu_pos"].to_numpy()
+    contrib[played] = (rate[played] - mu[played]) * minutes[played]
+    blank = (~played) & np.isfinite(mu)
+    contrib[blank] = -BLANK_NOTIONAL_MINUTES * mu[blank]
     out["contrib"] = contrib
     out["price"] = out.groupby("element", sort=False)["contrib"].cumsum()
     return out

@@ -8,7 +8,7 @@ from src.models.share_price import BLANK_NOTIONAL_MINUTES, compute_share_price
 
 
 def _toy_mid_gw() -> pd.DataFrame:
-    # Two MIDs play; one blanks. Active rates 0.1 and 0.2 → mu=0.15.
+    # Two MIDs play; one blanks. Pooled μ = 18/135.
     return pd.DataFrame(
         {
             "season": ["2025-26"] * 3,
@@ -25,23 +25,24 @@ def _toy_mid_gw() -> pd.DataFrame:
 
 def test_active_contrib_and_blank_penalty():
     out = compute_share_price(_toy_mid_gw())
-    mu = 0.15
+    mu = 18.0 / 135.0
     a = out.set_index("element").loc[1]
     b = out.set_index("element").loc[2]
     c = out.set_index("element").loc[3]
     assert abs(float(a["rate"]) - 0.1) < 1e-12
     assert abs(float(b["rate"]) - 0.2) < 1e-12
     assert float(c["rate"]) == 0.0
+    assert abs(float(a["mu_pos"]) - mu) < 1e-12
     assert abs(float(a["contrib"]) - (0.1 - mu) * 90.0) < 1e-9
     assert abs(float(b["contrib"]) - (0.2 - mu) * 45.0) < 1e-9
     assert abs(float(c["contrib"]) - (-BLANK_NOTIONAL_MINUTES * mu)) < 1e-9
 
 
-def test_active_rate_residuals_mean_zero():
-    """μ is the unweighted mean of active rates, so mean(r−μ)≈0; contrib×minutes need not sum to 0."""
+def test_active_contrib_sums_to_zero():
+    """Pooled μ ⇒ Σ_active (pts − μ·m) = 0 within GW×position."""
     out = compute_share_price(_toy_mid_gw())
     active = out[out["minutes"] > 0]
-    assert abs(float((active["rate"] - active["mu_pos"]).mean())) < 1e-12
+    assert abs(float(active["contrib"].sum())) < 1e-9
 
 
 def test_season_cumsum_and_blank_pulls_price_down():

@@ -3,10 +3,10 @@
   "branch": "cursor/share-price-mids-plot-c985",
   "batch": "share_price_mids_plot",
   "status": "partial",
-  "result": "builder_and_plot",
-  "summary": "Share-price builder locked (r=pts/m; blanks -90*mu). Plotted 8 MIDs for 2025-26; all drift negative (minutes-weighted contrib vs unweighted mu). LOSO screen not yet run.",
+  "result": "mu_pooled_fix",
+  "summary": "mu_pos fixed to Σpts/Σmins per pos×GW. Active contribs sum to 0. 2025-26 MID plot now shows mixed signs (Bruno +73, Salah -30). Blanks still -90*mu.",
   "plot": "data/plots/share_price_mids_2025_26.png",
   "module": "src/models/share_price.py",
-  "next": "Decide whether to reweight mu by minutes before pre-registering share_price_momentum LOSO",
+  "next": "Pre-register share_price_momentum LOSO if definition stays locked",
   "product_on_main": "numagent_2_0"
 }
